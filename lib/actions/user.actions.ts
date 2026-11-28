@@ -2,9 +2,24 @@
 
 import { ID } from "node-appwrite";
 import { createAdminClient, createSessionClient } from "../appwrite";
-import { parseStringify } from "../utils";
+import { encryptId, extractCustomerIdFromUrl, parseStringify } from "../utils";
 import { cookies } from "next/headers";
 import { email } from "zod";
+import {
+  CountryCode,
+  ProcessorTokenCreateRequest,
+  ProcessorTokenCreateRequestProcessorEnum,
+  Products,
+} from "plaid/legacy";
+import { pliadClient } from "../plaid";
+import { revalidatePath } from "next/cache";
+import { addFundingSource, createDwollaCustomer } from "./dwolla.actions";
+
+const {
+  APPWRITE_DATABASE_ID: DATABASE_ID,
+  APPWRITE_USER_COLLECTION_ID: USER_COLLECTION_ID,
+  APPWRITE_BANK_COLLECTION_ID: BANK_COLLECTION_ID,
+} = process.env;
 
 export const signIn = async ({ email, password }: signInProps) => {
   try {
@@ -16,19 +31,46 @@ export const signIn = async ({ email, password }: signInProps) => {
   }
 };
 
-export const signUp = async (userData: SignUpParams) => {
-  try {
-    // Create a new user
-    const { email, password, firstName, lastName } = userData;
-    const name = `${firstName} ${lastName}`;
-    const { account } = await createAdminClient();
+export const signUp = async ({ password, ...userData }: SignUpParams) => {
+  // Create a new user
+  const { email, firstName, lastName } = userData;
+  const name = `${firstName} ${lastName}`;
 
-    const newUser = await account.create({
+  let newUser;
+  try {
+    const { account, database } = await createAdminClient();
+
+    newUser = await account.create({
       userId: ID.unique(),
       email,
       password,
       name,
     });
+
+    if (!newUser) throw new Error("Error creating a user");
+
+    // Create a Dwolla customer url
+    const dwollaCustomerUrl = await createDwollaCustomer({
+      ...userData,
+      type: "personal",
+    });
+
+    if (!dwollaCustomerUrl) throw new Error("Error creating dwolla customer");
+
+    const dwollaCustomerId = extractCustomerIdFromUrl(dwollaCustomerUrl);
+
+    const savedUser = await database.createDocument(
+      DATABASE_ID!,
+      USER_COLLECTION_ID!,
+      ID.unique(),
+      {
+        ...userData,
+        userId: newUser.$id,
+        dwollaCustomerId,
+        dwollaCustomerUrl,
+      },
+    );
+
     const session = await account.createEmailPasswordSession({
       email,
       password,
@@ -41,7 +83,7 @@ export const signUp = async (userData: SignUpParams) => {
       secure: true,
     });
 
-    return parseStringify(newUser);
+    return parseStringify(savedUser);
   } catch (error) {
     console.log(error);
   }
@@ -63,4 +105,112 @@ export const signOut = async () => {
     (await cookies()).delete("appwrite-session");
     await account.deleteSession({ sessionId: "current" });
   } catch (err) {}
+};
+
+export const createLinkToken = async (user: User) => {
+  try {
+    const tokenParams = {
+      user: {
+        client_user_id: user.$id,
+      },
+      client_name: `${user.firstName} ${user.lastName}`,
+      products: ["auth"] as Products[],
+      language: "en",
+      country_codes: ["US"] as CountryCode[],
+    };
+
+    const response = await pliadClient.linkTokenCreate(tokenParams);
+
+    return parseStringify({ linkToken: response.data.link_token });
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+export const createBankAccount = async ({
+  userId,
+  bankId,
+  accountId,
+  accessToken,
+  fundingSourceUrl,
+  shareableId,
+}: createBankAccountProps) => {
+  try {
+    const { database } = await createAdminClient();
+
+    const bankAccount = await database.createDocument(
+      DATABASE_ID!,
+      BANK_COLLECTION_ID!,
+      ID.unique(),
+      { userId, bankId, accountId, accessToken, fundingSourceUrl, shareableId },
+    );
+
+    return parseStringify(bankAccount);
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+export const exchangePublicToken = async ({
+  publicToken,
+  user,
+}: exchangePublicTokenProps) => {
+  try {
+    // Exchange public token for access token and item ID
+    const response = await pliadClient.itemPublicTokenExchange({
+      public_token: publicToken,
+    });
+
+    const accessToken = response.data.access_token;
+    const itemId = response.data.item_id;
+
+    // Get account information from Plaid using the access token
+    const accountsResponse = await pliadClient.accountsGet({
+      access_token: accessToken,
+    });
+
+    const accountData = accountsResponse.data.accounts[0];
+
+    // Create a processor token for Dwolla using the access token and account ID
+    const request: ProcessorTokenCreateRequest = {
+      access_token: accessToken,
+      account_id: accountData.account_id,
+      processor: "dwolla" as ProcessorTokenCreateRequestProcessorEnum,
+    };
+
+    const processorTokenResponse =
+      await pliadClient.processorTokenCreate(request);
+
+    const processorToken = processorTokenResponse.data.processor_token;
+
+    // Create a funding source URL for the account using Dwolla Customer ID, processor token, and a bank name
+    const fundingSourceUrl = await addFundingSource({
+      dwollaCustomerId: user.dwollaCustomerId,
+      processorToken,
+      bankName: accountData.name,
+    });
+
+    // If funding source url is not created, throw an error
+    if (!fundingSourceUrl) throw Error;
+
+    // If funding source exists create a bank account using the user ID, item ID, account ID, access token, funding source url and sharable ID
+    await createBankAccount({
+      userId: user.$id,
+      bankId: itemId,
+      accountId: accountData.account_id,
+      accessToken: accessToken,
+      fundingSourceUrl: fundingSourceUrl,
+      shareableId: encryptId(accountData.account_id),
+    });
+
+    // Revalidate the path to reflect the changes
+    revalidatePath("/");
+
+    // Return a success message
+    return parseStringify({
+      publicTokeExchange: "complete",
+    });
+  } catch (err) {
+    console.log(err);
+  }
 };
