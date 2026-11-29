@@ -34,7 +34,7 @@ const RecentTransactions = ({
         </Link>
       </header>
 
-      <Tabs defaultValue={appwriteItemId} className="w-full">
+      <Tabs value={appwriteItemId} className="w-full">
         <TabsList
           className="recent-transactions-tablist h-auto! justify-start!"
           variant={"line"}
