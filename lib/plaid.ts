@@ -17,4 +17,4 @@ const configuration = new Configuration({
   },
 });
 
-export const pliadClient = new PlaidApi(configuration);
+export const plaidClient = new PlaidApi(configuration);
