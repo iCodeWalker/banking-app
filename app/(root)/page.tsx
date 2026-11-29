@@ -1,4 +1,5 @@
 import HeaderBox from "@/components/headerBox";
+import RecentTransactions from "@/components/RecentTransactions";
 import RightSidebar from "@/components/RightSidebar";
 import TotalBalanceBox from "@/components/TotalBalanceBox";
 import { getAccount, getAccounts } from "@/lib/actions/bank.actions";
@@ -7,13 +8,11 @@ import React from "react";
 
 const Home = async ({ searchParams }: SearchParamProps) => {
   const { id, page } = await searchParams;
-
+  const currentPage = Number(page as string) || 1;
   const loggedIn = await getLoggedInUser();
-
   const accounts = await getAccounts({
     userId: loggedIn.$id,
   });
-
   if (!accounts) return;
 
   const accountsData = accounts?.data;
@@ -41,7 +40,13 @@ const Home = async ({ searchParams }: SearchParamProps) => {
             totalCurrentBalance={accounts?.totalCurrentBalance}
           />
         </header>
-        RECENT TRANSACTIONS
+
+        <RecentTransactions
+          accounts={accountsData}
+          transactions={account.transactions}
+          appwriteItemId={appwriteItemId}
+          page={currentPage}
+        />
       </div>
       <RightSidebar
         user={loggedIn}
