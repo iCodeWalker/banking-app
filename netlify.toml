@@ -1,0 +1,5 @@
+[build.environment]
+  # DWOLLA_BASE_URL holds Dwolla's public API URL (e.g. https://api-sandbox.dwolla.com).
+  # That same URL is hardcoded inside the dwolla-v2 SDK, so it always ends up in the
+  # server bundle. It is not sensitive, so exclude it from secrets scanning.
+  SECRETS_SCAN_OMIT_KEYS = "DWOLLA_BASE_URL"
