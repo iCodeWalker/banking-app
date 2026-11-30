@@ -11,6 +11,7 @@ import * as z from "zod";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signIn, signUp } from "@/lib/actions/user.actions";
+import { NavLinkIndicator } from "./NavLinkIndicator";
 import PlaidLink from "./PlaidLink";
 
 const AuthForm = ({ type }: { type: string }) => {
@@ -31,7 +32,7 @@ const AuthForm = ({ type }: { type: string }) => {
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     // Do something with the form values.
     setIsLoading(true);
-    console.log(data);
+    let didNavigate = false;
     try {
       const userData = {
         firstName: data.firstName!,
@@ -57,13 +58,16 @@ const AuthForm = ({ type }: { type: string }) => {
           password: data.password,
         });
         if (response) {
+          didNavigate = true;
           router.push("/");
         }
       }
     } catch (err) {
       console.log(err);
     } finally {
-      setIsLoading(false);
+      if (!didNavigate) {
+        setIsLoading(false);
+      }
     }
   };
   return (
@@ -199,9 +203,10 @@ const AuthForm = ({ type }: { type: string }) => {
             </p>
             <Link
               href={type === "sign-in" ? "/sign-up" : "/sign-in"}
-              className="form-link"
+              className="form-link flex items-center gap-1.5"
             >
               {type === "sign-in" ? "Sign Up" : "Sign In"}
+              <NavLinkIndicator className="text-bankGradient" />
             </Link>
           </footer>
         </>

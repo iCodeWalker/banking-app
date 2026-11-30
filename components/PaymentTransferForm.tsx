@@ -47,6 +47,7 @@ const PaymentTransferForm = ({ accounts }: PaymentTransferFormProps) => {
 
   const submit = async (data: z.infer<typeof formSchema>) => {
     setIsLoading(true);
+    let didNavigate = false;
 
     try {
       const receiverAccountId = decryptId(data.sharableId);
@@ -78,15 +79,18 @@ const PaymentTransferForm = ({ accounts }: PaymentTransferFormProps) => {
         const newTransaction = await createTransaction(transaction);
 
         if (newTransaction) {
+          didNavigate = true;
           form.reset();
           router.push("/");
         }
       }
     } catch (error) {
       console.error("Submitting create transfer request failed: ", error);
+    } finally {
+      if (!didNavigate) {
+        setIsLoading(false);
+      }
     }
-
-    setIsLoading(false);
   };
 
   return (
@@ -284,7 +288,11 @@ const PaymentTransferForm = ({ accounts }: PaymentTransferFormProps) => {
       </FieldGroup>
 
       <div className="payment-transfer_btn-box">
-        <Button type="submit" className="payment-transfer_btn">
+        <Button
+          type="submit"
+          className="payment-transfer_btn"
+          disabled={isLoading}
+        >
           {isLoading ? (
             <>
               <Loader2 size={20} className="animate-spin" /> &nbsp; Sending...

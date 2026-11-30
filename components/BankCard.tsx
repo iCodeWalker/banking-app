@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import Copy from "./Copy";
+import { NavLinkIndicator } from "./NavLinkIndicator";
 
 const BankCard = ({ account, userName, showBalance }: CreditCardProps) => {
   return (
@@ -47,6 +48,7 @@ const BankCard = ({ account, userName, showBalance }: CreditCardProps) => {
           alt="lines"
           className="absolute top-0 left-0"
         />
+        <NavLinkIndicator className="absolute top-3 right-3 z-20 text-white" />
       </Link>
       {/* Copy feature */}
       {showBalance && <Copy title={account?.shareableId} />}

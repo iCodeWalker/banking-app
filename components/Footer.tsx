@@ -1,14 +1,22 @@
 import { signOut } from "@/lib/actions/user.actions";
+import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import React from "react";
+import React, { useState } from "react";
 
 const Footer = ({ user, type = "desktop" }: FooterProps) => {
   const router = useRouter();
-  const handleSignOut = async () => {
-    const signedOut = await signOut();
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
-    if (signedOut) router.push("/sign-in");
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      router.push("/sign-in");
+    } catch {
+      setIsSigningOut(false);
+    }
   };
   return (
     <footer className="footer">
@@ -29,7 +37,11 @@ const Footer = ({ user, type = "desktop" }: FooterProps) => {
       </div>
 
       <div className="footer_image" onClick={handleSignOut}>
-        <Image src={"icons/logout.svg"} fill alt="logout" />
+        {isSigningOut ? (
+          <Loader2 className="size-5 animate-spin text-blue-600" />
+        ) : (
+          <Image src={"/icons/logout.svg"} fill alt="logout" />
+        )}
       </div>
     </footer>
   );

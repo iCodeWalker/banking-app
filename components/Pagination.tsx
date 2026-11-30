@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTransition } from "react";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formUrlQuery } from "@/lib/utils";
@@ -9,6 +11,7 @@ import { formUrlQuery } from "@/lib/utils";
 export const Pagination = ({ page, totalPages }: PaginationProps) => {
   const router = useRouter();
   const searchParams = useSearchParams()!;
+  const [isPending, startTransition] = useTransition();
 
   const handleNavigation = (type: "prev" | "next") => {
     const pageNumber = type === "prev" ? page - 1 : page + 1;
@@ -19,7 +22,9 @@ export const Pagination = ({ page, totalPages }: PaginationProps) => {
       value: pageNumber.toString(),
     });
 
-    router.push(newUrl, { scroll: false });
+    startTransition(() => {
+      router.push(newUrl, { scroll: false });
+    });
   };
 
   return (
@@ -29,7 +34,7 @@ export const Pagination = ({ page, totalPages }: PaginationProps) => {
         variant="ghost"
         className="p-0 hover:bg-transparent"
         onClick={() => handleNavigation("prev")}
-        disabled={Number(page) <= 1}
+        disabled={Number(page) <= 1 || isPending}
       >
         <Image
           src="/icons/arrow-left.svg"
@@ -40,7 +45,8 @@ export const Pagination = ({ page, totalPages }: PaginationProps) => {
         />
         Prev
       </Button>
-      <p className="text-14 flex items-center px-2">
+      <p className="text-14 flex items-center gap-2 px-2">
+        {isPending && <Loader2 className="size-4 animate-spin text-blue-600" />}
         {page} / {totalPages}
       </p>
       <Button
@@ -48,7 +54,7 @@ export const Pagination = ({ page, totalPages }: PaginationProps) => {
         variant="ghost"
         className="p-0 hover:bg-transparent"
         onClick={() => handleNavigation("next")}
-        disabled={Number(page) >= totalPages}
+        disabled={Number(page) >= totalPages || isPending}
       >
         Next
         <Image

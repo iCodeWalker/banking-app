@@ -17,6 +17,7 @@ import { sidebarLinks } from "@/constants";
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import Footer from "./Footer";
+import { NavLinkIndicator } from "./NavLinkIndicator";
 
 const MobileNavbar = ({ user }: MobileNavProps) => {
   const pathName = usePathname();
@@ -81,6 +82,12 @@ const MobileNavbar = ({ user }: MobileNavProps) => {
                         >
                           {item.label}
                         </p>
+                        <NavLinkIndicator
+                          className={cn(
+                            "ml-auto",
+                            isActive ? "text-white" : "text-blue-600",
+                          )}
+                        />
                       </Link>
                     </SheetClose>
                   );

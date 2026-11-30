@@ -1,10 +1,13 @@
 "use client";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { Loader2 } from "lucide-react";
 import { cn, formUrlQuery } from "@/lib/utils";
 
 export const BankTabItem = ({ account, appwriteItemId }: BankTabItemProps) => {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const isActive = appwriteItemId === account?.appwriteItemId;
 
   const handleBankChange = () => {
@@ -13,7 +16,9 @@ export const BankTabItem = ({ account, appwriteItemId }: BankTabItemProps) => {
       key: "id",
       value: account?.appwriteItemId,
     });
-    router.push(newUrl, { scroll: false });
+    startTransition(() => {
+      router.push(newUrl, { scroll: false });
+    });
   };
 
   return (
@@ -21,6 +26,7 @@ export const BankTabItem = ({ account, appwriteItemId }: BankTabItemProps) => {
       onClick={handleBankChange}
       className={cn(`banktab-item`, {
         " border-blue-600": isActive,
+        "opacity-75": isPending,
       })}
     >
       <p
@@ -30,6 +36,9 @@ export const BankTabItem = ({ account, appwriteItemId }: BankTabItemProps) => {
       >
         {account.name}
       </p>
+      {isPending && (
+        <Loader2 className="size-3.5 shrink-0 animate-spin text-blue-600" />
+      )}
     </div>
   );
 };

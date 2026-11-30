@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
 import Footer from "./Footer";
+import { NavLinkIndicator } from "./NavLinkIndicator";
 import PlaidLink from "./PlaidLink";
 
 const Sidebar = ({ user }: SiderbarProps) => {
@@ -50,6 +51,9 @@ const Sidebar = ({ user }: SiderbarProps) => {
               >
                 {item.label}
               </p>
+              <NavLinkIndicator
+                className={cn("ml-auto", isActive ? "text-white" : "text-blue-600")}
+              />
             </Link>
           );
         })}

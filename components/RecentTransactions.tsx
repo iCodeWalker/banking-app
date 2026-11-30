@@ -3,6 +3,7 @@ import React from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BankTabItem } from "./BankTabItem";
 import BankInfo from "./BankInfo";
+import { NavLinkIndicator } from "./NavLinkIndicator";
 import TransactionsTable from "./TransactionsTable";
 import { Pagination } from "./Pagination";
 
@@ -29,9 +30,10 @@ const RecentTransactions = ({
         <h2 className="recent-transactions-label">Recent transactions</h2>
         <Link
           href={`/transaction-history/?id=${appwriteItemId}`}
-          className="view-all-btn"
+          className="view-all-btn flex items-center gap-2"
         >
           View all
+          <NavLinkIndicator className="text-blue-600" />
         </Link>
       </header>
 

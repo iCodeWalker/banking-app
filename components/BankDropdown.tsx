@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
 
 import {
   Select,
@@ -22,6 +23,7 @@ export const BankDropdown = ({
   const searchParams = useSearchParams();
   const router = useRouter();
   const [selected, setSeclected] = useState(accounts[0]);
+  const [isPending, startTransition] = useTransition();
 
   const handleBankChange = (id: string) => {
     const account = accounts.find((account) => account.appwriteItemId === id)!;
@@ -32,7 +34,9 @@ export const BankDropdown = ({
       key: "id",
       value: id,
     });
-    router.push(newUrl, { scroll: false });
+    startTransition(() => {
+      router.push(newUrl, { scroll: false });
+    });
 
     if (setValue) {
       setValue("senderBank", id);
@@ -60,6 +64,9 @@ export const BankDropdown = ({
           <p className="line-clamp-1 text-left font-medium text-gray-900">
             {selected?.name}
           </p>
+          {isPending && (
+            <Loader2 className="ml-auto size-4 shrink-0 animate-spin text-blue-600" />
+          )}
         </div>
       </SelectTrigger>
       <SelectContent
