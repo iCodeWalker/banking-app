@@ -1,5 +1,5 @@
 [build.environment]
-  # These Dwolla variables are not sensitive and their values appear naturally in the
+  # These Dwolla/Plaid variables are not sensitive and their values appear naturally in the
   # build output, so they are excluded from secrets scanning:
   # - DWOLLA_BASE_URL holds Dwolla's public API URL (e.g. https://api-sandbox.dwolla.com).
   #   That same URL is hardcoded inside the dwolla-v2 SDK, so it always ends up in the
@@ -7,5 +7,8 @@
   # - DWOLLA_ENV holds the environment name ("sandbox" or "production"). It is read at
   #   runtime, but those common words appear in Next.js-generated files (e.g. the default
   #   image CSP "sandbox;" in images-manifest.json) and in bundled SDK code.
-  # Real credentials (DWOLLA_KEY, DWOLLA_SECRET, etc.) are still scanned.
-  SECRETS_SCAN_OMIT_KEYS = "DWOLLA_BASE_URL,DWOLLA_ENV"
+  # - PLAID_ENV holds the same kind of environment name, which matches the same
+  #   Next.js-generated text and the Plaid SDK's built-in environment URLs. The app does not
+  #   read it (lib/plaid.ts uses PlaidEnvironments.sandbox directly).
+  # Real credentials (PLAID_CLIENT_ID, PLAID_SECRET, DWOLLA_KEY, DWOLLA_SECRET, etc.) are still scanned.
+  SECRETS_SCAN_OMIT_KEYS = "DWOLLA_BASE_URL,DWOLLA_ENV,PLAID_ENV"
