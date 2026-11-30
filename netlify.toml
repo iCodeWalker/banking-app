@@ -10,5 +10,10 @@
   # - PLAID_ENV holds the same kind of environment name, which matches the same
   #   Next.js-generated text and the Plaid SDK's built-in environment URLs. The app does not
   #   read it (lib/plaid.ts uses PlaidEnvironments.sandbox directly).
+  # - NEXT_PUBLIC_APPWRITE_ENDPOINT / NEXT_PUBLIC_APPWRITE_PROJECT are Appwrite's public
+  #   endpoint URL and project ID. Next.js inlines every NEXT_PUBLIC_* value into the bundle
+  #   by design, and Appwrite treats both as public identifiers (the secret is NEXT_APPWRITE_KEY,
+  #   which is still scanned).
+  # - SECRETS_SCAN_OMIT_KEYS itself: its value (this list) necessarily appears in this file.
   # Real credentials (PLAID_CLIENT_ID, PLAID_SECRET, DWOLLA_KEY, DWOLLA_SECRET, etc.) are still scanned.
-  SECRETS_SCAN_OMIT_KEYS = "DWOLLA_BASE_URL,DWOLLA_ENV,PLAID_ENV"
+  SECRETS_SCAN_OMIT_KEYS = "DWOLLA_BASE_URL,DWOLLA_ENV,PLAID_ENV,NEXT_PUBLIC_APPWRITE_ENDPOINT,NEXT_PUBLIC_APPWRITE_PROJECT,SECRETS_SCAN_OMIT_KEYS"
